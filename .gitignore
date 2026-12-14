@@ -224,3 +224,10 @@ __marimo__/
 
 # Data
 data/
+out/
+
+# Tools
+tools/
+
+
+INSTRUCTIONS.md
