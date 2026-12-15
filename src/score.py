@@ -1,18 +1,7 @@
 """Stage 3. Score positives, collapse opposite strand overlaps, set threshold.
 
-The PWM scores the motif only, not the feature window. The matrix has L
-positions and the motif is L long, so this is forced by the design. Flanking
-sequence enters later as shape or one hot features, never as PWM score.
-INSTRUCTIONS.md open decision 5.
-
-Order within this stage: score, then collapse, then threshold. The collapse
-needs scores to decide which row to keep, and the threshold must be the 1st
-percentile of the rows that survive, not of rows that were later dropped.
-
-Opposite strand collapse, INSTRUCTIONS.md open decision 2 as resolved: where
-two sites of the same factor overlap on opposite strands they are one locus
-read from both directions, and the lower scoring row goes. Same strand
-overlaps are kept.
+In that order: the collapse needs scores, and the threshold must be the 1st
+percentile of surviving rows. The PWM scores the motif only, never the window.
 """
 
 import numpy as np
@@ -22,7 +11,6 @@ BASES = "ACGT"
 BASE_INDEX = {base: index for index, base in enumerate(BASES)}
 COMPLEMENT = str.maketrans("ACGT", "TGCA")
 
-# prereg 6.3
 THRESHOLD_PERCENTILE = 1.0
 
 
@@ -33,9 +21,7 @@ def reverse_complement(sequence):
 def score_sequence(matrix, sequence):
     """log2 odds total for one L long sequence, or None if it holds an N.
 
-    The sequence must already be uppercased and oriented. Anything outside
-    ACGT returns None rather than scoring, since hg19 contains N and a lookup
-    on an unexpected letter would either crash or score silently wrong.
+    The sequence must already be uppercased and oriented.
     """
     if len(sequence) != matrix.shape[0]:
         raise ValueError(
@@ -59,10 +45,8 @@ def motif_sequence(fasta, chrom, start, end, strand):
 
 
 def score_positives(frame, matrix, fasta):
-    """Add a pwm_score column. Returns (DataFrame, counts).
-
-    Rows whose motif contains an N are dropped and counted, since they cannot
-    be scored and would otherwise propagate a missing value into the matching.
+    """Add a pwm_score column, dropping and counting rows with an N in the
+    motif. Returns (DataFrame, counts).
     """
     scores = []
     for row in frame.itertuples(index=False):
@@ -79,15 +63,8 @@ def score_positives(frame, matrix, fasta):
 def collapse_opposite_strand(frame):
     """Drop the lower scoring row of each opposite strand overlap.
 
-    Rows are visited in descending score. A kept row removes every row that
-    overlaps it on the opposite strand. A row already removed cannot remove
-    others, so a chain A(+) B(-) C(+) in which A and C do not overlap keeps
-    both A and C.
-
-    Ties are broken by chrom, start, strand, which is deterministic and does
-    not depend on input row order. For a palindromic motif the two readings of
-    a locus score almost identically, so this tie break decides which of two
-    windows shifted by 2 bp is kept.
+    Visited in descending score; a row already removed cannot remove others.
+    Ties break on chrom, start, strand, independent of input row order.
     """
     if frame.empty:
         return frame.copy(), {"kept": 0, "dropped_opposite_strand": 0}
@@ -130,10 +107,5 @@ def collapse_opposite_strand(frame):
 
 
 def score_threshold(scores):
-    """The 1st percentile of the positive scores, prereg 6.3.
-
-    numpy's default linear interpolation between the two neighbouring order
-    statistics. With thousands of positives the two neighbours are close, so
-    the interpolation rule moves the threshold very little.
-    """
+    """The 1st percentile of the positive scores, prereg 6.3."""
     return float(np.percentile(np.asarray(scores, dtype=float), THRESHOLD_PERCENTILE))

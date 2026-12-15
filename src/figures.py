@@ -1,15 +1,9 @@
-"""Diagnostics figure. PWM score and GC distributions, both groups, per factor.
+"""Diagnostics figure, prereg section 9.
 
     python src/figures.py
 
-Writes out/diagnostics.png. This is the figure PREREGISTRATION.md section 9
-requires, showing whether the matching produced two groups that overlap on the
-variables it matched.
-
-One column per factor, two rows: PWM score over the motif, GC count over the
-feature window. The paired signed difference and the matching test p-value are
-printed on each panel, since the eye cannot see a residual of 0.06 bits in a
-histogram but it is what model A responds to.
+Writes out/diagnostics.png: PWM score and GC count for both groups, one column
+per factor. Each panel prints the paired difference, which the eye cannot see.
 """
 
 import json

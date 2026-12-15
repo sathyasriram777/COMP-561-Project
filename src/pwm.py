@@ -1,29 +1,15 @@
 """Stage 1. PWM construction.
 
-Reads factorbookMotifPwm.txt and converts the frequency matrices to log2 odds
-against the GM12878 active region background.
-
-Parameters are fixed in PREREGISTRATION.md and must not be changed here:
-  pseudocount 0.01 applied as (f + 0.01) / (1 + 0.04)   prereg 6.1
-  q(A) = q(T) = 0.24, q(C) = q(G) = 0.26                prereg 6.2
-
-Matrices are returned as L by 4 arrays with columns in A, C, G, T order. That
-order is the file's own, verified against AP1's TGACTCA consensus.
+Frequency matrices to log2 odds against the active region background, returned
+as L by 4 arrays in the file's own A, C, G, T order. Prereg 6.1 and 6.2.
 """
 
 import numpy as np
 
 BASES = "ACGT"
 
-# prereg 6.1
 PSEUDOCOUNT = 0.01
-
-# prereg 6.2, in BASES order
 BACKGROUND = np.array([0.24, 0.26, 0.26, 0.24])
-
-# Positions sum to 1.0 only to about 1e-6 in the source file, so the parse
-# check allows that much drift. The pseudocount is applied to the values as
-# written, without renormalising, to match the prereg formula exactly.
 SUM_TOLERANCE = 1e-3
 
 

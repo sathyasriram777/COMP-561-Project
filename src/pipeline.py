@@ -1,22 +1,9 @@
 """Driver. Runs stages 2 to 10 for one factor.
 
-    python src/pipeline.py MEF2
-    python src/pipeline.py E2F4 --reuse-shape
+    python src/pipeline.py <TF> [--reuse-shape] [--outdir DIR]
 
-Every factor goes through identical code with identical parameters. Nothing is
-relaxed per factor, so the numbers stay comparable across the panel.
-
-Outputs, under out/<TF>/:
-    windows.fa              every window, positives and negatives together
-    pairs.csv               matched table with fold and row_index
-    shape/                  both tools' output, trimmed in stage 8
-    features_{A,B,C,D}.csv  the four tables, keys first
-    predictions.csv         pooled held out predictions per model
-    summary.json            every count, metric and interval the report needs
-
---reuse-shape skips the two shape tools when their output already exists and
-matches the current windows.fa record count. Useful when iterating on stages 8
-to 10, never when the windows themselves may have changed.
+Writes windows.fa, pairs.csv, shape/, the four feature tables, predictions.csv
+and summary.json under out/<TF>. Identical parameters for every factor.
 """
 
 import argparse
@@ -80,7 +67,9 @@ def retention_by_decile(pos_frame, matched_ids):
 
 
 def run_shape(tf, outdir, reuse):
-    """Run both shape tools unless reuse is allowed and output already fits."""
+    """Run both shape tools unless reuse is allowed and the output already
+    matches the current windows.fa record count.
+    """
     shape_dir = f"{outdir}/shape"
     os.makedirs(shape_dir, exist_ok=True)
     records = sum(1 for line in open(f"{outdir}/windows.fa") if line.startswith(">"))

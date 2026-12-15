@@ -1,23 +1,12 @@
 """Stage 10. Paired bootstrap over stored predictions.
 
-10,000 resamples, pairs resampled rather than rows, so the matching survives
-and the same resample scores both models in a comparison. No refitting: the
-held out predictions from stage 9 are resampled, prereg 6.9.
-
-Reported per comparison:
-  the 2.5th and 97.5th percentiles of the difference
-  the Bonferroni corrected percentiles at 0.05 / 6, which is 0.4167 and 99.5833
-  a p-value, twice the fraction of resamples on the wrong side of zero
-
-0.05 / 6 is 2 primary comparisons by 3 modelled factors, prereg section 8.
-Supporting comparisons such as C against D are read as evidence and not
-corrected, but their corrected interval is printed for completeness.
+Resamples pairs rather than rows, with no refitting. Corrected percentiles use
+0.05 / 6, being 2 primary comparisons by 3 factors. Prereg 6.9 and section 8.
 """
 
 import numpy as np
 from sklearn.metrics import average_precision_score
 
-# prereg 6.9, 6.11 and section 8
 N_RESAMPLES = 10_000
 SEED = 561
 ALPHA = 0.05
@@ -62,9 +51,8 @@ def summarise(differences, observed):
         (differences <= 0).sum() if observed > 0 else (differences >= 0).sum()
     )
     total = len(differences)
-    # With no resample on the wrong side the p-value is not zero, it is below
-    # the smallest value this many resamples can resolve. Report that floor and
-    # flag it, so a literal 0.0 never reaches a table.
+    # No resample on the wrong side means the p-value is below what this many
+    # resamples can resolve, not zero. Report that floor and flag it.
     is_floor = wrong_side == 0
     p_value = 2.0 / total if is_floor else min(1.0, 2.0 * wrong_side / total)
     return {

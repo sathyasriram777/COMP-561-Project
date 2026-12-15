@@ -1,16 +1,7 @@
 """Stage 9. Training and evaluation.
 
-Five folds of whole chromosomes, the same assignment for every factor and
-every model. Train on four, predict the held out one, pool every held out
-prediction, then compute AUPRC and AUROC once over the pooled predictions.
-
-Per fold metrics are not averaged, prereg 6.8.
-
-Classifier: XGBoost with default hyperparameters, n_jobs=1, random_state=561,
-prereg 7. No tuning of any kind.
-
-Standardisation uses training fold statistics only, applied to the held out
-fold, never statistics computed over the whole dataset.
+Five folds of whole chromosomes, pooled held out predictions, then one AUPRC
+over the pool rather than averaged per fold metrics. XGBoost defaults, no tuning.
 """
 
 import numpy as np
@@ -19,7 +10,6 @@ from xgboost import XGBClassifier
 
 from features import standardise
 
-# prereg 6.11 and 7
 SEED = 561
 
 KEY_COLUMNS = ("site_id", "label", "pair_id", "fold")

@@ -1,31 +1,14 @@
 """Stage 8. Feature tables.
 
-Trims the 7 bp padding from both shape tools' output, then assembles four
-tables over the same rows, labels and pair_id. Only the feature columns differ.
-
-  A  pwm_score                                  1 column
-  B  pwm_score plus classic shape               1 + 4(L+30) - 2
-  C  pwm_score plus Deep DNAshape               1 + 4(L+30) - 2
-  D  pwm_score plus one hot sequence            1 + 4(L+30)
-
-MGW and ProT are defined at each base pair, Roll and HelT at each step between
-base pairs, which is where the minus 2 comes from.
-
-Folds are whole chromosomes, sorted by total active region bp and placed into
-the smallest fold so far. The same assignment is used for every factor and
-every model, prereg 6.8.
-
-Standardisation uses training fold statistics only, never statistics computed
-over the whole dataset.
+Trims the padding, then builds four tables over the same rows and labels,
+differing only in features: A pwm, B classic, C deep, D one hot. Prereg 6.8.
 """
 
 import numpy as np
 import pandas as pd
 
-# prereg 6.4 and 6.5
 FLANK = 15
 PADDING = 7
-
 N_FOLDS = 5
 BASES = "ACGT"
 BASE_FEATURES = ("MGW", "ProT")
@@ -40,13 +23,13 @@ def window_width(motif_length):
 def trim(array, motif_length, per_step):
     """Drop the padding columns, leaving only feature window positions.
 
-    per_step=False keeps the window_width base pair positions.
-    per_step=True keeps the window_width - 1 steps between them.
+    per_step keeps the width - 1 steps between base pairs instead of the width
+    base pairs themselves. MGW and ProT are per base pair, Roll and HelT per step.
     """
     width = window_width(motif_length)
     keep = width - 1 if per_step else width
-    # The padded window has PADDING columns of context on each side, for base
-    # pair and step features alike: 59 base pairs and 58 steps for L = 15.
+    # Padding sits on each side of base pair and step features alike, so both
+    # arrive 2 * PADDING wider than the window: 59 base pairs and 58 steps at L = 15.
     expected = keep + 2 * PADDING
     if array.shape[1] != expected:
         raise ValueError(
@@ -156,10 +139,8 @@ def build_tables(pairs, sequences, classic, deep, motif_length):
 def write_tables(tables, pairs, fold_of_chrom, directory):
     """Write features_<model>.csv, one per model, into directory.
 
-    Each file is self contained: site_id, label, pair_id and fold come first,
-    then that model's feature columns, in the same row order as windows.fa.
-    Carrying the keys in every file means a feature table can never be read
-    apart from its labels.
+    Keys come first so no feature table can be read apart from its labels:
+    site_id, label, pair_id, fold, then features, in windows.fa row order.
     """
     keys = pd.DataFrame(
         {
@@ -182,8 +163,7 @@ def write_tables(tables, pairs, fold_of_chrom, directory):
 def assign_folds(regions, n_folds=N_FOLDS):
     """{chrom: fold}. Largest active region total first, into the smallest fold.
 
-    Descending order is what makes the greedy placement balance. Ascending
-    would leave the largest chromosome to land last and unbalance the folds.
+    Descending order is what makes the greedy placement balance.
     """
     totals = {
         chrom: int(sum(end - start for start, end in zip(*bounds)))

@@ -1,15 +1,7 @@
 """Stage 2. Positives.
 
-Selects the Factorbook sites for one factor that are strictly contained in the
-GM12878 active regions, on main chromosomes.
-
-Containment rule, INSTRUCTIONS.md stage 2 and PREREGISTRATION.md section 3:
-both ends of the motif must lie inside a single active region. A motif
-straddling a region boundary is dropped. The feature window and padding around
-a kept motif may extend past the region edge, so no window length enters here.
-
-This stage does not deduplicate. Opposite strand overlaps are collapsed in
-stage 3, where PWM scores exist to decide which row to keep.
+Factorbook sites for one factor with both motif ends strictly inside a single
+active region, prereg section 3. Stage 3 collapses overlaps, not this stage.
 """
 
 import bisect
@@ -19,17 +11,15 @@ import pandas as pd
 
 MAIN_CHROMS = frozenset([f"chr{i}" for i in range(1, 23)] + ["chrX"])
 
-# factorbookMotifPos.txt columns, 0 based. Column 0 is the UCSC bin and column
-# 5 is Factorbook's own score, both ignored. See INSTRUCTIONS.md section 3.2.
+# factorbookMotifPos.txt, 0 based. Column 0 is the UCSC bin and column 5 is
+# Factorbook's own score, both deliberately unused.
 COL_CHROM, COL_START, COL_END, COL_NAME, COL_STRAND = 1, 2, 3, 4, 6
 
 
 def load_regions(path):
     """Return {chrom: (starts, ends)} from the merged active region BED.
 
-    Both lists are sorted by start. Raises if any two regions on a chromosome
-    overlap, since the file is merged and later code assumes a position falls
-    in at most one region.
+    Sorted by start. Raises on overlap, which later code assumes cannot happen.
     """
     by_chrom = defaultdict(list)
     with open(path) as handle:
@@ -82,11 +72,8 @@ def overlaps(regions, chrom, start, end):
 def load_positives(tf, pos_path, regions, motif_length=None):
     """Return (DataFrame, counts) of contained sites for one factor.
 
-    DataFrame columns: chrom, start, end, strand. Sorted by chrom, start, end.
-    counts records what each filter removed, for the report's counts table.
-
-    motif_length, when given, is asserted against every kept span. That catches
-    a v-JUN style factor whose listed spans disagree with its PWM length.
+    Columns chrom, start, end, strand. motif_length, when given, is asserted
+    against every kept span, catching listed spans that disagree with the PWM.
     """
     rows = []
     counts = {"lines": 0, "name": 0, "main_chroms": 0, "contained": 0, "straddling": 0}
@@ -103,8 +90,6 @@ def load_positives(tf, pos_path, regions, motif_length=None):
             counts["main_chroms"] += 1
             start, end = int(fields[COL_START]), int(fields[COL_END])
             if not is_contained(regions, chrom, start, end):
-                # Separated for the report, since most of these sit entirely
-                # outside the active regions and only a few straddle an edge.
                 if overlaps(regions, chrom, start, end):
                     counts["straddling"] += 1
                 continue

@@ -1,27 +1,13 @@
 """Stage 4. Candidate pool.
 
-Slides the PWM along the GM12878 active regions, keeps positions whose better
-strand reading clears the factor's threshold, and excludes positions lying
-within the buffer of any listed site for that factor.
-
-Resolved decisions this stage implements, INSTRUCTIONS.md section 8:
-  1. One candidate per scan position, taking the higher scoring strand.
-  3. A 10 bp buffer between a candidate motif and any listed site. Listed
-     sites are used before the containment filter, since a site outside an
-     active region still marks real binding.
-
-GC count is over the feature window, motif plus FLANK each side, matching the
-window the features will later cover. A position whose feature window runs off
-a chromosome end is dropped here, because its GC count is undefined.
+One candidate per scan position on its higher scoring strand, above threshold
+and clear of every listed site. GC count is over the feature window.
 """
 
 import numpy as np
 import pandas as pd
 
-# prereg 6.4
 FLANK = 15
-
-# INSTRUCTIONS.md section 8 decision 3
 SITE_BUFFER = 10
 
 BASES = "ACGT"
@@ -38,10 +24,7 @@ def encode_chromosome(fasta, chrom):
 
 
 def scan_sequence(matrix, codes):
-    """Per position: best of the two strand readings, which strand, and an N mask.
-
-    Returns (best, is_reverse, has_n), each one entry per window start.
-    """
+    """Returns (best, is_reverse, has_n), one entry per window start."""
     length = matrix.shape[0]
     windows = len(codes) - length + 1
     if windows <= 0:
@@ -97,8 +80,7 @@ def build_pool(matrix, fasta, regions, threshold, listed_sites, buffer=SITE_BUFF
     """Return (DataFrame, counts) of candidates for one factor.
 
     listed_sites: {chrom: (site_starts, site_ends)}, sorted by start.
-    DataFrame columns: chrom, start, end, strand, pwm_score, gc_count.
-    counts carries the funnel, which the report needs.
+    Columns chrom, start, end, strand, pwm_score, gc_count. counts is the funnel.
     """
     motif_length = matrix.shape[0]
     frames = []
@@ -176,8 +158,7 @@ def build_pool(matrix, fasta, regions, threshold, listed_sites, buffer=SITE_BUFF
 def load_listed_sites(pos_path, tf):
     """{chrom: (starts, ends)} for one factor, every listed site, sorted by start.
 
-    No containment or chromosome filter: a site outside an active region, or on
-    a contig we do not model, still marks real binding and still blocks.
+    No containment or chromosome filter: any listed site still marks binding.
     """
     by_chrom = {}
     with open(pos_path) as handle:

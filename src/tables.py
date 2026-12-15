@@ -2,18 +2,8 @@
 
     python src/tables.py
 
-Writes out/tables.md. Nothing here recomputes anything. Every figure is read
-from the JSON the pipeline and the checks produced, so a table can never
-disagree with the run that made it.
-
-Tables, as INSTRUCTIONS.md section 7 lists them:
-  1 main          B-A, C-B, C-D per factor with intervals
-  2 raw AUPRC     A, B, C, D per factor with the class ratio
-  3 counts        positives, retained, dropout, candidates per positive
-  4 diagnostics   the figure, written separately by src/figures.py
-
-Plus two the pre-registration requires: retention by score decile, and the
-common score band recomputation.
+Writes out/tables.md. Nothing is recomputed here, so a table cannot disagree
+with the run that produced it.
 """
 
 import json

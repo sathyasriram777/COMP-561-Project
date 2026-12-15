@@ -1,22 +1,7 @@
 """Stage 5. Matching.
 
-For each positive, in descending PWM score:
-  1. restrict candidates to GC count within GC_TOLERANCE over the feature window
-  2. restrict to the same chromosome
-  3. take the nearest remaining candidate by PWM score
-  4. accept if the gap is within the caliper, otherwise drop the positive
-  5. remove the accepted candidate from the pool
-
-Parameters are fixed, prereg 6.6 and 6.7:
-  caliper      0.2 SD of the positive score distribution
-  GC tolerance within plus or minus 1, over the feature window
-  class ratio  1:1
-
-Strongest positives go first because they have the fewest options. Ties between
-two equally near candidates are broken with the seed, prereg 6.11.
-
-Criteria are identical for every factor. No per factor relaxation, so that
-numbers stay comparable across the panel.
+Nearest PWM score within the caliper, same chromosome, GC within tolerance,
+without replacement, strongest positives first. Prereg 6.6, 6.7 and 6.11.
 """
 
 import numpy as np
@@ -24,13 +9,8 @@ import pandas as pd
 
 from candidates import gc_counts, encode_chromosome
 
-# prereg 6.6
 CALIPER_SD = 0.2
-
-# prereg 6.7
 GC_TOLERANCE = 1
-
-# prereg 6.11
 SEED = 561
 
 OUTPUT_COLUMNS = [
@@ -67,8 +47,7 @@ def caliper_width(pos_scores):
 def match(pos_frame, pool_frame, caliper, seed=SEED):
     """Pair positives with candidates. Returns (paired table, counts).
 
-    pos_frame needs chrom, start, end, strand, pwm_score, gc_count.
-    pool_frame needs the same columns.
+    Both frames need chrom, start, end, strand, pwm_score, gc_count.
     """
     rng = np.random.default_rng(seed)
 

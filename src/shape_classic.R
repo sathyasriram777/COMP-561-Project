@@ -1,8 +1,7 @@
 # Stage 7, classic pentamer DNAshape via DNAshapeR.
 # Usage: Rscript src/shape_classic.R <windows.fa> <output dir>
-# Writes MGW.csv, ProT.csv, Roll.csv, HelT.csv, one row per sequence, in
-# input order. NA values at window ends are expected and are absorbed by the
-# 7 bp padding, which stage 7 trims. Verified rather than assumed.
+# One row per sequence in input order. NA at the window ends is expected and is
+# absorbed by the padding that stage 8 trims.
 args <- commandArgs(trailingOnly = TRUE)
 fa <- args[1]; outdir <- args[2]
 suppressMessages(library(DNAshapeR))

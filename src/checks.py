@@ -2,11 +2,8 @@
 
     python src/checks.py
 
-Runs every check PREREGISTRATION.md section 9 requires that the per factor
-pipeline does not already produce, then recomputes the comparisons over a
-score band shared across the panel.
-
-Writes out/checks.json and prints a report.
+Runs the prereg section 9 checks the per factor pipeline does not, then
+recomputes the comparisons over a score band shared across the panel.
 """
 
 import json
@@ -94,11 +91,9 @@ def fold_checks(pairs):
 
 
 def candidate_availability(tf):
-    """Per positive, how many candidates were usable. Median and 5th percentile.
-
-    Usable means same chromosome, GC within tolerance, score within the
-    caliper. Counted before the without replacement competition, so this is
-    availability rather than what each positive actually got.
+    """Per positive, how many candidates were usable: same chromosome, GC within
+    tolerance, score within the caliper. Counted before the without replacement
+    competition, so this is availability, not what each positive actually got.
     """
     matrices = pwm_mod.load_log_odds(PWM_PATH)
     matrix = matrices[tf]

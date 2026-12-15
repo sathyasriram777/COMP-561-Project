@@ -1,29 +1,12 @@
 """Stage 6. Sequence extraction.
 
-For every row of the matched table, extract motif length plus 44 bp centred on
-the site: the feature window of motif plus 30, and 7 bp of padding each side
-that the shape tools consume and that is trimmed away in stage 7.
-
-Rules this stage implements:
-  Uppercase everything, because hg19 is soft masked in lowercase and a PWM or
-  shape lookup keyed on ACGT fails silently or crashes on lowercase.
-  Reverse complement minus strand rows, so every window reads in the motif's
-  own orientation.
-  Drop a row whose window leaves the chromosome or contains an N, and drop its
-  partner with it, so pairs stay intact. INSTRUCTIONS.md decision 4.
-
-One FASTA per factor holds every window, positives and negatives together, so
-both shape tools read byte identical sequence.
-
-FASTA order is the join key for stage 7. Both tools return one line per input
-sequence in input order, so the returned table carries row_index, the 0 based
-position of each row in the file.
+One FASTA of every window, uppercased because hg19 is soft masked, oriented to
+the motif, padded. A row whose window holds an N is dropped with its partner.
 """
 
 import numpy as np
 import pandas as pd
 
-# prereg 6.4 and 6.5
 FLANK = 15
 PADDING = 7
 HALF_CONTEXT = FLANK + PADDING
@@ -52,8 +35,8 @@ def extract_window(fasta, chrom, start, end, strand):
 def write_windows(table, fasta, path, motif_length):
     """Write windows.fa and return (kept table, counts).
 
-    The returned table is the matched table minus dropped pairs, with
-    row_index added, ordered as the FASTA is: by pair_id, positive first.
+    The table carries row_index and is ordered as the FASTA is, by pair_id with
+    the positive first, which is the join key for stage 7.
     """
     ordered = table.sort_values(["pair_id", "label"], ascending=[True, False])
 
